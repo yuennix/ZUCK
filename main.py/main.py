@@ -1685,13 +1685,78 @@ FB_LITE_UA = (
     "FBMF/Xiaomi;FBBD/Redmi;FBPN/com.facebook.lite;FBDV/2201117TY;"
     "FBSV/12;FBOP/1;FBCA/armeabi-v7a:armeabi;]"
 )
+FB_BLUE_UA = (
+    "Mozilla/5.0 (Linux; Android 13; Pixel 7 Build/TQ3A.230901.001; wv) "
+    "AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/120.0.6099.144 "
+    "Mobile Safari/537.36 [FBAN/FB4A;FBAV/445.0.0.0.42;FBBV/559823211;"
+    "FBDM/{density=3.0,width=1080,height=2340};FBLC/en_US;FBRV/0;FBCR/;"
+    "FBMF/Google;FBBD/Pixel;FBPN/com.facebook.katana;FBDV/Pixel 7;"
+    "FBSV/13;FBOP/1;FBCA/arm64-v8a:armeabi-v7a:armeabi;]"
+)
+CHROME_ANDROID_UAS = [
+    "Mozilla/5.0 (Linux; Android 13; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.6099.144 Mobile Safari/537.36",
+    "Mozilla/5.0 (Linux; Android 13; SM-S918B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/119.0.6045.193 Mobile Safari/537.36",
+    "Mozilla/5.0 (Linux; Android 12; M2101K6G) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/118.0.5993.111 Mobile Safari/537.36",
+    "Mozilla/5.0 (Linux; Android 13; CPH2417) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.6099.115 Mobile Safari/537.36",
+    "Mozilla/5.0 (Linux; Android 12; vivo 1920) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/117.0.5938.153 Mobile Safari/537.36",
+]
+_ALL_UAS = [FB_LITE_UA, FB_BLUE_UA] + CHROME_ANDROID_UAS
 def _extract_token(patterns, text):
     for p in patterns:
         m = re.search(p, text)
         if m:
             return m.group(1)
     return ""
-def confirm_id(mail, uid, otp, data, ses, password):
+def save_pending(uid, email, password):
+    folder = "/sdcard/ZUYAN"
+    os.makedirs(folder, exist_ok=True)
+    with open(f"{folder}/PENDING-CONFIRM.txt", "a") as f:
+        f.write(f"{uid}|{email}|{password}\n")
+def _warmup_session(ses, uid, ua_str):
+    warm_headers = {
+        'User-Agent': ua_str,
+        'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+        'Accept-Language': 'en-US,en;q=0.9',
+        'Accept-Encoding': 'gzip, deflate, br',
+        'Cache-Control': 'max-age=0',
+        'sec-ch-ua-mobile': '?1',
+        'sec-fetch-dest': 'document',
+        'sec-fetch-mode': 'navigate',
+        'sec-fetch-site': 'none',
+        'upgrade-insecure-requests': '1',
+    }
+    pages = [
+        'https://m.facebook.com/',
+        f'https://m.facebook.com/profile.php?id={uid}',
+        'https://m.facebook.com/notifications/',
+        'https://m.facebook.com/friends/requests/',
+    ]
+    for url in pages:
+        try:
+            ses.get(url, headers=warm_headers, timeout=10, allow_redirects=True)
+            time.sleep(random.uniform(1.8, 4.2))
+        except Exception:
+            pass
+def confirm_id(mail, uid, otp, data, ses, password, ua_str=None):
+    if ua_str is None:
+        ua_str = FB_LITE_UA
+    is_chrome = 'katana' not in ua_str and 'lite' not in ua_str
+    is_blue = 'katana' in ua_str
+    if is_chrome:
+        x_requested = ''
+        sec_ch_ua = '"Chromium";v="120", "Google Chrome";v="120", "Not-A.Brand";v="24"'
+        sec_ch_model = '"Pixel 7"'
+        sec_ch_platform_version = '"13"'
+    elif is_blue:
+        x_requested = 'com.facebook.katana'
+        sec_ch_ua = '"Android WebView";v="120", "Chromium";v="120", "Not_A Brand";v="24"'
+        sec_ch_model = '"Pixel 7"'
+        sec_ch_platform_version = '"13"'
+    else:
+        x_requested = 'com.facebook.lite'
+        sec_ch_ua = '"Android WebView";v="109", "Chromium";v="109", "Not_A Brand";v="24"'
+        sec_ch_model = '"2201117TY"'
+        sec_ch_platform_version = '"12"'
     try:
         src = str(data)
         fb_dtsg = _extract_token([
@@ -1733,44 +1798,102 @@ def confirm_id(mail, uid, otp, data, ses, password):
             'action': 'confirm',
         }
         post_headers = {
-            'User-Agent': FB_LITE_UA,
+            'User-Agent': ua_str,
             'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.7',
             'Accept-Encoding': 'gzip, deflate, br',
             'Accept-Language': 'en-GB,en-US;q=0.9,en;q=0.8',
             'Cache-Control': 'max-age=0',
             'Content-Type': 'application/x-www-form-urlencoded',
             'Origin': 'https://m.facebook.com',
-            'Referer': f'https://m.facebook.com/confirmemail.php?soft=hjk',
+            'Referer': 'https://m.facebook.com/confirmemail.php?soft=hjk',
             'sec-ch-prefers-color-scheme': 'light',
-            'sec-ch-ua': '"Android WebView";v="109", "Chromium";v="109", "Not_A Brand";v="24"',
+            'sec-ch-ua': sec_ch_ua,
             'sec-ch-ua-mobile': '?1',
-            'sec-ch-ua-model': '"2201117TY"',
+            'sec-ch-ua-model': sec_ch_model,
             'sec-ch-ua-platform': '"Android"',
-            'sec-ch-ua-platform-version': '"12"',
+            'sec-ch-ua-platform-version': sec_ch_platform_version,
             'sec-fetch-dest': 'document',
             'sec-fetch-mode': 'navigate',
             'sec-fetch-site': 'same-origin',
             'sec-fetch-user': '?1',
             'upgrade-insecure-requests': '1',
-            'x-requested-with': 'com.facebook.lite',
             'x-fb-lsd': lsd,
             'x-asbd-id': '129477',
         }
+        if x_requested:
+            post_headers['x-requested-with'] = x_requested
         response = ses.post(url, params=params, data=payload, headers=post_headers, allow_redirects=True)
-        if "checkpoint" in str(response.url):
-            pass
-        else:
+        resp_url = str(response.url)
+        if "checkpoint" not in resp_url:
+            time.sleep(random.uniform(2.5, 5.0))
+            _warmup_session(ses, uid, ua_str)
             cookie = ";".join([f"{k}={v}" for k, v in ses.cookies.get_dict().items()])
-            print(Panel(f"{G}[{Y}✓{G}]{W} UID: {G}{uid}\n{G}[{Y}✓{G}]{W} PASS: {G}{password}\n{G}[{Y}✓{G}]{W} COOKIE: {G}{cookie}\n", title="SUCCESS", border_style="bold green"))
+            print(Panel(
+                f"{G}[{Y}✓{G}]{W} UID: {G}{uid}\n"
+                f"{G}[{Y}✓{G}]{W} PASS: {G}{password}\n"
+                f"{G}[{Y}✓{G}]{W} COOKIE: {G}{cookie}\n",
+                title="SUCCESS", border_style="bold green"
+            ))
             save_result(uid, password, cookie)
+        else:
+            time.sleep(random.uniform(3.0, 6.0))
+            try:
+                ses.get('https://m.facebook.com/', headers={'User-Agent': ua_str}, timeout=10)
+                time.sleep(random.uniform(1.5, 3.0))
+                ses.get(f'https://m.facebook.com/confirmemail.php?soft=hjk',
+                        headers={'User-Agent': ua_str}, timeout=10)
+                time.sleep(random.uniform(2.0, 4.0))
+                r2 = ses.post(url, params=params, data=payload, headers=post_headers, allow_redirects=True)
+                if "checkpoint" not in str(r2.url):
+                    _warmup_session(ses, uid, ua_str)
+                    cookie = ";".join([f"{k}={v}" for k, v in ses.cookies.get_dict().items()])
+                    print(Panel(
+                        f"{G}[{Y}✓{G}]{W} UID: {G}{uid}\n"
+                        f"{G}[{Y}✓{G}]{W} PASS: {G}{password}\n"
+                        f"{G}[{Y}✓{G}]{W} COOKIE: {G}{cookie}\n",
+                        title="SUCCESS (retry)", border_style="bold green"
+                    ))
+                    save_result(uid, password, cookie)
+            except Exception:
+                pass
     except Exception:
         pass
+def _get_ua_headers(ua_str):
+    is_lite = 'com.facebook.lite' in ua_str
+    is_blue = 'com.facebook.katana' in ua_str
+    is_chrome = not is_lite and not is_blue
+    if is_lite:
+        return {
+            'sec-ch-ua': '"Android WebView";v="109", "Chromium";v="109", "Not_A Brand";v="24"',
+            'sec-ch-ua-model': '"2201117TY"',
+            'sec-ch-ua-platform-version': '"12"',
+            'x-requested-with': 'com.facebook.lite',
+            'dpr': '2.75',
+        }
+    elif is_blue:
+        return {
+            'sec-ch-ua': '"Android WebView";v="120", "Chromium";v="120", "Not_A Brand";v="24"',
+            'sec-ch-ua-model': '"Pixel 7"',
+            'sec-ch-ua-platform-version': '"13"',
+            'x-requested-with': 'com.facebook.katana',
+            'dpr': '3.0',
+        }
+    else:
+        return {
+            'sec-ch-ua': '"Chromium";v="120", "Google Chrome";v="120", "Not-A.Brand";v="24"',
+            'sec-ch-ua-model': '"Pixel 7"',
+            'sec-ch-ua-platform-version': '"13"',
+            'dpr': '3.0',
+        }
 def register_account(domain_choice, name_option, gender_option):
     global live, cp
     while True:
         try:
+            ua_str = random.choice(_ALL_UAS)
+            ua_extras = _get_ua_headers(ua_str)
             ses = requests.Session()
-            res = ses.get('https://m.facebook.com/reg/')
+            ses.headers.update({'User-Agent': ua_str})
+            res = ses.get('https://m.facebook.com/reg/', timeout=15)
             form = extract_form(res.text)
             if gender_option == "1":
                 gender = "2"
@@ -1795,6 +1918,9 @@ def register_account(domain_choice, name_option, gender_option):
             lname = random.choice(last_names)
             email = get_temp_email(fname, lname, domain_choice)
             password = fake_password(globals().get('CUSTOM_PASS'))
+            bday = str(random.randint(1, 28))
+            bmonth = str(random.randint(1, 12))
+            byear = str(random.randint(1991, 2003))
             from urllib.parse import quote as _uq
             _pt = form.get('privacy_mutation_token', '')
             if _pt:
@@ -1808,9 +1934,9 @@ def register_account(domain_choice, name_option, gender_option):
                 'logger_id': form.get('logger_id'),
                 'firstname': fname,
                 'lastname': lname,
-                'birthday_day': str(random.randint(1, 28)),
-                'birthday_month': str(random.randint(1, 12)),
-                'birthday_year': str(random.randint(1990, 2005)),
+                'birthday_day': bday,
+                'birthday_month': bmonth,
+                'birthday_year': byear,
                 'reg_email__': email,
                 'reg_passwd__': password,
                 'sex': gender,
@@ -1825,12 +1951,10 @@ def register_account(domain_choice, name_option, gender_option):
             headers = {
                 'authority': 'm.facebook.com',
                 'accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.7',
-                'accept-language': 'en-US;q=0.8,en;q=0.7',
+                'accept-language': 'en-US,en;q=0.9',
                 'cache-control': 'max-age=0',
-                'dpr': '2',
                 'referer': 'https://m.facebook.com/login/save-device/',
                 'sec-ch-prefers-color-scheme': 'light',
-                'sec-ch-ua': '"Android WebView";v="109", "Chromium";v="109", "Not_A Brand";v="24"',
                 'sec-ch-ua-mobile': '?1',
                 'sec-ch-ua-platform': '"Android"',
                 'sec-fetch-dest': 'document',
@@ -1838,22 +1962,26 @@ def register_account(domain_choice, name_option, gender_option):
                 'sec-fetch-site': 'same-origin',
                 'sec-fetch-user': '?1',
                 'upgrade-insecure-requests': '1',
-                'user-agent': FB_LITE_UA,
-                'x-requested-with': 'com.facebook.lite',
-                'viewport-width': '980'
+                'user-agent': ua_str,
+                'viewport-width': '980',
+                **ua_extras,
             }
-            reg = ses.post(_reg_url, data=payload, headers=headers)
+            time.sleep(random.uniform(0.8, 2.0))
+            reg = ses.post(_reg_url, data=payload, headers=headers, timeout=20)
             cookies = ses.cookies.get_dict()
             if "c_user" in cookies:
                 uid = cookies["c_user"]
                 fresh_data = reg.text
+                save_pending(uid, email, password)
                 _ch = {
-                    'User-Agent': FB_LITE_UA,
+                    'User-Agent': ua_str,
                     'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
                     'Accept-Language': 'en-US,en;q=0.9',
                     'Referer': 'https://m.facebook.com/',
-                    'x-requested-with': 'com.facebook.lite',
+                    **{k: v for k, v in ua_extras.items() if k == 'x-requested-with'},
                 }
+                time.sleep(random.uniform(2.5, 5.0))
+                _warmup_session(ses, uid, ua_str)
                 try:
                     _cp = ses.get(
                         'https://m.facebook.com/confirmemail.php?soft=hjk',
@@ -1862,16 +1990,16 @@ def register_account(domain_choice, name_option, gender_option):
                     if _cp.status_code == 200 and len(_cp.text) > 500:
                         fresh_data = _cp.text
                         soup = BeautifulSoup(_cp.text, 'html.parser')
-                        form = soup.find('form')
-                        if form:
-                            action = form.get('action', '')
+                        fform = soup.find('form')
+                        if fform:
+                            action = fform.get('action', '')
                             if action and not action.startswith('http'):
                                 action = 'https://m.facebook.com' + action
                             if not action:
                                 action = 'https://m.facebook.com/confirmemail.php'
                             form_fields = {
                                 inp.get('name'): inp.get('value', '')
-                                for inp in form.find_all('input')
+                                for inp in fform.find_all('input')
                                 if inp.get('name')
                             }
                             _rh = {
@@ -1880,6 +2008,7 @@ def register_account(domain_choice, name_option, gender_option):
                                 'Origin': 'https://m.facebook.com',
                                 'Content-Type': 'application/x-www-form-urlencoded',
                             }
+                            time.sleep(random.uniform(1.5, 3.0))
                             _rr = ses.post(
                                 action, data=form_fields,
                                 headers=_rh, timeout=12, allow_redirects=True
@@ -1888,7 +2017,6 @@ def register_account(domain_choice, name_option, gender_option):
                                 fresh_data = _rr.text
                 except Exception:
                     pass
-                time.sleep(2)
                 print(Panel(
                     f"{O}  UID   {W}» {uid}\n"
                     f"{O}  PASS  {W}» {password}\n"
@@ -1900,7 +2028,7 @@ def register_account(domain_choice, name_option, gender_option):
                 ))
                 code = get_temp_code(email)
                 if code:
-                    confirm_id(email, uid, code, fresh_data, ses, password)
+                    confirm_id(email, uid, code, fresh_data, ses, password, ua_str)
                 live += 1
                 break
             else:
