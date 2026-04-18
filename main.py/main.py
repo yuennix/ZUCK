@@ -1672,11 +1672,23 @@ def extract_form(html):
     return {tag.get("name"): tag.get("value") for tag in soup.find_all("input") if tag.get("name")}
 def ugen():
     return ua.random
+_save_lock = threading.Lock()
 def save_result(uid, password, cookie):
     folder = "/sdcard/ZUYAN"
     os.makedirs(folder, exist_ok=True)
-    with open(f"{folder}/SUCCESS-OK.txt", "a") as f:
-        f.write(f"{uid}|{password}|{cookie}\n")
+    with _save_lock:
+        with open(f"{folder}/SUCCESS-OK.txt", "a") as f:
+            f.write(f"{uid}|{password}|{cookie}\n")
+def save_zucker(email, uid, password):
+    with _save_lock:
+        with open("/sdcard/ZUCKER.txt", "a") as f:
+            f.write(f"{email}|{uid}|{password}\n")
+def write_session_separator():
+    ts = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    sep = f"\n{'='*50}\n SESSION {ts}\n{'='*50}\n"
+    with _save_lock:
+        with open("/sdcard/ZUCKER.txt", "a") as f:
+            f.write(sep)
 FB_LITE_UA = (
     "Mozilla/5.0 (Linux; Android 12; 2201117TY Build/SKQ1.211006.001; wv) "
     "AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/109.0.5414.86 "
@@ -1728,13 +1740,11 @@ def _warmup_session(ses, uid, ua_str):
     pages = [
         'https://m.facebook.com/',
         f'https://m.facebook.com/profile.php?id={uid}',
-        'https://m.facebook.com/notifications/',
-        'https://m.facebook.com/friends/requests/',
     ]
     for url in pages:
         try:
-            ses.get(url, headers=warm_headers, timeout=10, allow_redirects=True)
-            time.sleep(random.uniform(1.8, 4.2))
+            ses.get(url, headers=warm_headers, timeout=8, allow_redirects=True)
+            time.sleep(random.uniform(0.3, 0.8))
         except Exception:
             pass
 def confirm_id(mail, uid, otp, data, ses, password, ua_str=None):
@@ -1825,8 +1835,7 @@ def confirm_id(mail, uid, otp, data, ses, password, ua_str=None):
         response = ses.post(url, params=params, data=payload, headers=post_headers, allow_redirects=True)
         resp_url = str(response.url)
         if "checkpoint" not in resp_url:
-            time.sleep(random.uniform(2.5, 5.0))
-            _warmup_session(ses, uid, ua_str)
+            threading.Thread(target=_warmup_session, args=(ses, uid, ua_str), daemon=True).start()
             cookie = ";".join([f"{k}={v}" for k, v in ses.cookies.get_dict().items()])
             print(Panel(
                 f"{G}[{Y}✓{G}]{W} UID: {G}{uid}\n"
@@ -1836,16 +1845,13 @@ def confirm_id(mail, uid, otp, data, ses, password, ua_str=None):
             ))
             save_result(uid, password, cookie)
         else:
-            time.sleep(random.uniform(3.0, 6.0))
             try:
-                ses.get('https://m.facebook.com/', headers={'User-Agent': ua_str}, timeout=10)
-                time.sleep(random.uniform(1.5, 3.0))
-                ses.get(f'https://m.facebook.com/confirmemail.php?soft=hjk',
-                        headers={'User-Agent': ua_str}, timeout=10)
-                time.sleep(random.uniform(2.0, 4.0))
+                ses.get('https://m.facebook.com/', headers={'User-Agent': ua_str}, timeout=8)
+                ses.get('https://m.facebook.com/confirmemail.php?soft=hjk',
+                        headers={'User-Agent': ua_str}, timeout=8)
                 r2 = ses.post(url, params=params, data=payload, headers=post_headers, allow_redirects=True)
                 if "checkpoint" not in str(r2.url):
-                    _warmup_session(ses, uid, ua_str)
+                    threading.Thread(target=_warmup_session, args=(ses, uid, ua_str), daemon=True).start()
                     cookie = ";".join([f"{k}={v}" for k, v in ses.cookies.get_dict().items()])
                     print(Panel(
                         f"{G}[{Y}✓{G}]{W} UID: {G}{uid}\n"
@@ -1966,13 +1972,13 @@ def register_account(domain_choice, name_option, gender_option):
                 'viewport-width': '980',
                 **ua_extras,
             }
-            time.sleep(random.uniform(0.8, 2.0))
             reg = ses.post(_reg_url, data=payload, headers=headers, timeout=20)
             cookies = ses.cookies.get_dict()
             if "c_user" in cookies:
                 uid = cookies["c_user"]
                 fresh_data = reg.text
                 save_pending(uid, email, password)
+                save_zucker(email, uid, password)
                 _ch = {
                     'User-Agent': ua_str,
                     'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
@@ -1980,8 +1986,7 @@ def register_account(domain_choice, name_option, gender_option):
                     'Referer': 'https://m.facebook.com/',
                     **{k: v for k, v in ua_extras.items() if k == 'x-requested-with'},
                 }
-                time.sleep(random.uniform(2.5, 5.0))
-                _warmup_session(ses, uid, ua_str)
+                threading.Thread(target=_warmup_session, args=(ses, uid, ua_str), daemon=True).start()
                 try:
                     _cp = ses.get(
                         'https://m.facebook.com/confirmemail.php?soft=hjk',
@@ -2008,7 +2013,6 @@ def register_account(domain_choice, name_option, gender_option):
                                 'Origin': 'https://m.facebook.com',
                                 'Content-Type': 'application/x-www-form-urlencoded',
                             }
-                            time.sleep(random.uniform(1.5, 3.0))
                             _rr = ses.post(
                                 action, data=form_fields,
                                 headers=_rh, timeout=12, allow_redirects=True
@@ -2108,12 +2112,13 @@ def main():
             limit = int(limit_str)
         except ValueError:
             limit = 10
+        write_session_separator()
         threads = []
         for _ in range(limit):
             t = threading.Thread(target=register_account, args=(domain_choice, name_option, gender_option))
+            t.daemon = True
             t.start()
             threads.append(t)
-            time.sleep(0.05)
         for t in threads:
             t.join()
         print(Panel(
