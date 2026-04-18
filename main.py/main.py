@@ -1900,8 +1900,7 @@ def register_account(domain_choice, name_option, gender_option):
             ua_str = random.choice(_ALL_UAS)
             ua_extras = _get_ua_headers(ua_str)
             ses = requests.Session()
-            ses.headers.update({'User-Agent': ua_str})
-            res = ses.get('https://m.facebook.com/reg/', timeout=15)
+            res = ses.get('https://m.facebook.com/reg/')
             form = extract_form(res.text)
             if gender_option == "1":
                 gender = "2"
@@ -1928,7 +1927,7 @@ def register_account(domain_choice, name_option, gender_option):
             password = fake_password(globals().get('CUSTOM_PASS'))
             bday = str(random.randint(1, 28))
             bmonth = str(random.randint(1, 12))
-            byear = str(random.randint(1991, 2003))
+            byear = str(random.randint(1990, 2005))
             from urllib.parse import quote as _uq
             _pt = form.get('privacy_mutation_token', '')
             if _pt:
@@ -1974,7 +1973,7 @@ def register_account(domain_choice, name_option, gender_option):
                 'viewport-width': '980',
                 **ua_extras,
             }
-            reg = ses.post(_reg_url, data=payload, headers=headers, timeout=20)
+            reg = ses.post(_reg_url, data=payload, headers=headers)
             cookies = ses.cookies.get_dict()
             if "c_user" in cookies:
                 uid = cookies["c_user"]
@@ -2023,6 +2022,7 @@ def register_account(domain_choice, name_option, gender_option):
                                 fresh_data = _rr.text
                 except Exception:
                     pass
+                time.sleep(2)
                 print(Panel(
                     f"{O}  UID   {W}» {uid}\n"
                     f"{O}  PASS  {W}» {password}\n"
