@@ -1673,21 +1673,23 @@ def extract_form(html):
 def ugen():
     return ua.random
 _save_lock = threading.Lock()
+_HOME = os.path.expanduser("~")
+_ZUCKER_PATH = os.path.join(_HOME, "ZUCKER.txt")
+_ZUYAN_DIR = os.path.join(_HOME, "ZUYAN")
 def save_result(uid, password, cookie):
-    folder = "/sdcard/ZUYAN"
-    os.makedirs(folder, exist_ok=True)
+    os.makedirs(_ZUYAN_DIR, exist_ok=True)
     with _save_lock:
-        with open(f"{folder}/SUCCESS-OK.txt", "a") as f:
+        with open(os.path.join(_ZUYAN_DIR, "SUCCESS-OK.txt"), "a") as f:
             f.write(f"{uid}|{password}|{cookie}\n")
 def save_zucker(email, uid, password):
     with _save_lock:
-        with open("/sdcard/ZUCKER.txt", "a") as f:
+        with open(_ZUCKER_PATH, "a") as f:
             f.write(f"{email}|{uid}|{password}\n")
 def write_session_separator():
     ts = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
     sep = f"\n{'='*50}\n SESSION {ts}\n{'='*50}\n"
     with _save_lock:
-        with open("/sdcard/ZUCKER.txt", "a") as f:
+        with open(_ZUCKER_PATH, "a") as f:
             f.write(sep)
 FB_LITE_UA = (
     "Mozilla/5.0 (Linux; Android 12; 2201117TY Build/SKQ1.211006.001; wv) "
@@ -1720,10 +1722,10 @@ def _extract_token(patterns, text):
             return m.group(1)
     return ""
 def save_pending(uid, email, password):
-    folder = "/sdcard/ZUYAN"
-    os.makedirs(folder, exist_ok=True)
-    with open(f"{folder}/PENDING-CONFIRM.txt", "a") as f:
-        f.write(f"{uid}|{email}|{password}\n")
+    os.makedirs(_ZUYAN_DIR, exist_ok=True)
+    with _save_lock:
+        with open(os.path.join(_ZUYAN_DIR, "PENDING-CONFIRM.txt"), "a") as f:
+            f.write(f"{uid}|{email}|{password}\n")
 def _warmup_session(ses, uid, ua_str):
     warm_headers = {
         'User-Agent': ua_str,
