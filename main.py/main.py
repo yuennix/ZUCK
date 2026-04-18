@@ -1672,6 +1672,23 @@ def extract_form(html):
     return {tag.get("name"): tag.get("value") for tag in soup.find_all("input") if tag.get("name")}
 def ugen():
     return ua.random
+def random_ip():
+    _SKIP = {10, 127, 169, 172, 192, 198, 203, 224, 240, 0, 255}
+    while True:
+        a = random.randint(1, 254)
+        if a in _SKIP:
+            continue
+        return f"{a}.{random.randint(0,254)}.{random.randint(0,254)}.{random.randint(1,254)}"
+def ip_headers(ip=None):
+    ip = ip or random_ip()
+    return {
+        'X-Forwarded-For': ip,
+        'X-Real-IP': ip,
+        'X-Client-IP': ip,
+        'CF-Connecting-IP': ip,
+        'True-Client-IP': ip,
+        'X-Originating-IP': ip,
+    }
 _save_lock = threading.Lock()
 _HOME = os.path.expanduser("~")
 _ZUCKER_PATH = os.path.join(_HOME, "ZUCKER.txt")
@@ -1838,9 +1855,11 @@ def _warmup_session(ses, uid, ua_str):
             time.sleep(random.uniform(0.3, 0.8))
         except Exception:
             pass
-def confirm_id(mail, uid, otp, data, ses, password, ua_str=None):
+def confirm_id(mail, uid, otp, data, ses, password, ua_str=None, acct_ip=None):
     if ua_str is None:
         ua_str = FB_LITE_UA
+    if acct_ip is None:
+        acct_ip = random_ip()
     dev = next((d for d in FB_LITE_DEVICES if d['ua'] == ua_str), FB_LITE_DEVICES[0])
     x_requested = 'com.facebook.lite'
     sec_ch_ua = dev['sec_ch_ua']
@@ -1908,6 +1927,7 @@ def confirm_id(mail, uid, otp, data, ses, password, ua_str=None):
             'upgrade-insecure-requests': '1',
             'x-fb-lsd': lsd,
             'x-asbd-id': '129477',
+            **ip_headers(acct_ip),
         }
         if x_requested:
             post_headers['x-requested-with'] = x_requested
@@ -1966,8 +1986,9 @@ def register_account(domain_choice, name_option, gender_option):
         try:
             ua_str = random.choice(_ALL_UAS)
             ua_extras = _get_ua_headers(ua_str)
+            acct_ip = random_ip()
             ses = requests.Session()
-            res = ses.get('https://m.facebook.com/reg/')
+            res = ses.get('https://m.facebook.com/reg/', headers=ip_headers(acct_ip))
             form = extract_form(res.text)
             if gender_option == "1":
                 gender = "2"
@@ -2039,6 +2060,7 @@ def register_account(domain_choice, name_option, gender_option):
                 'user-agent': ua_str,
                 'viewport-width': '980',
                 **ua_extras,
+                **ip_headers(acct_ip),
             }
             reg = ses.post(_reg_url, data=payload, headers=headers)
             cookies = ses.cookies.get_dict()
@@ -2053,6 +2075,7 @@ def register_account(domain_choice, name_option, gender_option):
                     'Accept-Language': 'en-US,en;q=0.9',
                     'Referer': 'https://m.facebook.com/',
                     **{k: v for k, v in ua_extras.items() if k == 'x-requested-with'},
+                    **ip_headers(acct_ip),
                 }
                 threading.Thread(target=_warmup_session, args=(ses, uid, ua_str), daemon=True).start()
                 try:
@@ -2101,7 +2124,7 @@ def register_account(domain_choice, name_option, gender_option):
                 ))
                 code = get_temp_code(email)
                 if code:
-                    confirm_id(email, uid, code, fresh_data, ses, password, ua_str)
+                    confirm_id(email, uid, code, fresh_data, ses, password, ua_str, acct_ip)
                 live += 1
                 break
             else:
