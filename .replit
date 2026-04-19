@@ -27,3 +27,15 @@ args = "python main.py/main.py"
 
 [workflows.workflow.metadata]
 outputType = "console"
+
+[userenv]
+
+[userenv.shared]
+GITHUB_DEPLOY_KEY = """
+-----BEGIN OPENSSH PRIVATE KEY-----
+  b3BlbnNzaC1rZXktdjEAAAAABG5vbmUAAAAEbm9uZQAAAAAAAAABAAAAMwAAAAtzc2gtZW
+  QyNTUxOQAAACDOlJs0idMxSlVsSjszRCyBBbVOc0RVLHEno8d46Vzo2gAAAJh4p9a4eKfW
+  uAAAAAtzc2gtZWQyNTUxOQAAACDOlJs0idMxSlVsSjszRCyBBbVOc0RVLHEno8d46Vzo2g
+  AAAEB8giciLWCUqP2xBlB0EwH3IkWwd+H9T/SyUwwGixWsVc6UmzSJ0zFKVWxKOzNELIEF
+  tU5zRFUscSejx3jpXOjaAAAAEXJlcGxpdC1kZXBsb3kta2V5AQIDBA==
+  -----END OPENSSH PRIVATE KEY-----"""
