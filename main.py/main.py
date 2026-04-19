@@ -1,4 +1,4 @@
-import os, re, time, json, random, threading
+import os, re, time, json, random, threading, base64, struct
 import requests
 from faker import Faker
 from fake_useragent import UserAgent
@@ -1826,9 +1826,20 @@ def save_pending(uid, email, password):
     with _save_lock:
         with open(os.path.join(_ZUYAN_DIR, "PENDING-CONFIRM.txt"), "a") as f:
             f.write(f"{uid}|{email}|{password}\n")
-def _warmup_session(ses, uid, ua_str):
-    dev = next((d for d in FB_LITE_DEVICES if d['ua'] == ua_str), FB_LITE_DEVICES[0])
-    warm_headers = {
+def _seed_lite_cookies(ses):
+    _epoch = int(time.time())
+    datr_raw = struct.pack('>QQ', _epoch, random.getrandbits(64))
+    datr = base64.b64encode(datr_raw).decode().rstrip('=')
+    sb_raw = struct.pack('>Q', random.getrandbits(64))
+    sb = base64.b64encode(sb_raw).decode()[:12].replace('+', '-').replace('/', '_')
+    wd_w = random.choice([360, 390, 412, 414])
+    wd_h = random.choice([780, 844, 892, 915])
+    ses.cookies.set('datr', datr, domain='.facebook.com')
+    ses.cookies.set('sb', sb, domain='.facebook.com')
+    ses.cookies.set('locale', 'en_US', domain='.facebook.com')
+    ses.cookies.set('wd', f'{wd_w}x{wd_h}', domain='.facebook.com')
+def _make_warm_headers(ua_str, dev, site='none'):
+    return {
         'User-Agent': ua_str,
         'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
         'Accept-Language': 'en-US,en;q=0.9',
@@ -1841,25 +1852,60 @@ def _warmup_session(ses, uid, ua_str):
         'sec-ch-ua-platform-version': dev['sec_ch_version'],
         'sec-fetch-dest': 'document',
         'sec-fetch-mode': 'navigate',
-        'sec-fetch-site': 'none',
+        'sec-fetch-site': site,
         'upgrade-insecure-requests': '1',
         'x-requested-with': 'com.facebook.lite',
     }
+def _warmup_session(ses, uid, ua_str):
+    dev = next((d for d in FB_LITE_DEVICES if d['ua'] == ua_str), FB_LITE_DEVICES[0])
+    wh = _make_warm_headers(ua_str, dev, site='none')
     pages = [
         'https://m.facebook.com/',
         f'https://m.facebook.com/profile.php?id={uid}',
+        'https://m.facebook.com/notifications/',
+        'https://m.facebook.com/friends/suggestions/',
+        'https://m.facebook.com/',
+        f'https://m.facebook.com/profile.php?id={uid}',
+        'https://m.facebook.com/settings',
+        'https://m.facebook.com/',
     ]
     for url in pages:
         try:
-            ses.get(url, headers=warm_headers, timeout=8, allow_redirects=True)
-            time.sleep(random.uniform(0.3, 0.8))
+            ses.get(url, headers=wh, timeout=10, allow_redirects=True)
+            time.sleep(random.uniform(1.5, 3.0))
         except Exception:
             pass
-def confirm_id(mail, uid, otp, data, ses, password, ua_str=None, acct_ip=None):
+def _warmup_pre_display(ses, uid, ua_str):
+    dev = next((d for d in FB_LITE_DEVICES if d['ua'] == ua_str), FB_LITE_DEVICES[0])
+    wh = _make_warm_headers(ua_str, dev, site='none')
+    pages = [
+        'https://m.facebook.com/',
+        f'https://m.facebook.com/profile.php?id={uid}',
+        'https://m.facebook.com/notifications/',
+        'https://m.facebook.com/friends/suggestions/',
+        'https://m.facebook.com/',
+    ]
+    for url in pages:
+        try:
+            ses.get(url, headers=wh, timeout=10, allow_redirects=True)
+            time.sleep(random.uniform(1.8, 3.2))
+        except Exception:
+            pass
+def _continuous_warmup(ses, uid, ua_str, stop_evt, duration=300):
+    dev = next((d for d in FB_LITE_DEVICES if d['ua'] == ua_str), FB_LITE_DEVICES[0])
+    wh = _make_warm_headers(ua_str, dev, site='same-origin')
+    start = time.time()
+    while not stop_evt.is_set() and (time.time() - start) < duration:
+        try:
+            ses.get('https://m.facebook.com/', headers=wh, timeout=10)
+            stop_evt.wait(timeout=random.uniform(2.0, 4.0))
+            ses.get(f'https://m.facebook.com/profile.php?id={uid}', headers=wh, timeout=10)
+        except Exception:
+            pass
+        stop_evt.wait(timeout=random.uniform(30, 42))
+def confirm_id(mail, uid, otp, data, ses, password, ua_str=None):
     if ua_str is None:
         ua_str = FB_LITE_UA
-    if acct_ip is None:
-        acct_ip = random_ip()
     dev = next((d for d in FB_LITE_DEVICES if d['ua'] == ua_str), FB_LITE_DEVICES[0])
     x_requested = 'com.facebook.lite'
     sec_ch_ua = dev['sec_ch_ua']
@@ -1927,7 +1973,6 @@ def confirm_id(mail, uid, otp, data, ses, password, ua_str=None, acct_ip=None):
             'upgrade-insecure-requests': '1',
             'x-fb-lsd': lsd,
             'x-asbd-id': '129477',
-            **ip_headers(acct_ip),
         }
         if x_requested:
             post_headers['x-requested-with'] = x_requested
@@ -1986,9 +2031,9 @@ def register_account(domain_choice, name_option, gender_option):
         try:
             ua_str = random.choice(_ALL_UAS)
             ua_extras = _get_ua_headers(ua_str)
-            acct_ip = random_ip()
             ses = requests.Session()
-            res = ses.get('https://m.facebook.com/reg/', headers=ip_headers(acct_ip))
+            _seed_lite_cookies(ses)
+            res = ses.get('https://m.facebook.com/reg/')
             form = extract_form(res.text)
             if gender_option == "1":
                 gender = "2"
@@ -2060,7 +2105,6 @@ def register_account(domain_choice, name_option, gender_option):
                 'user-agent': ua_str,
                 'viewport-width': '980',
                 **ua_extras,
-                **ip_headers(acct_ip),
             }
             reg = ses.post(_reg_url, data=payload, headers=headers)
             cookies = ses.cookies.get_dict()
@@ -2075,8 +2119,10 @@ def register_account(domain_choice, name_option, gender_option):
                     'Accept-Language': 'en-US,en;q=0.9',
                     'Referer': 'https://m.facebook.com/',
                     **{k: v for k, v in ua_extras.items() if k == 'x-requested-with'},
-                    **ip_headers(acct_ip),
                 }
+                _warmup_pre_display(ses, uid, ua_str)
+                _stop_evt = threading.Event()
+                threading.Thread(target=_continuous_warmup, args=(ses, uid, ua_str, _stop_evt, 300), daemon=True).start()
                 threading.Thread(target=_warmup_session, args=(ses, uid, ua_str), daemon=True).start()
                 try:
                     _cp = ses.get(
@@ -2124,7 +2170,7 @@ def register_account(domain_choice, name_option, gender_option):
                 ))
                 code = get_temp_code(email)
                 if code:
-                    confirm_id(email, uid, code, fresh_data, ses, password, ua_str, acct_ip)
+                    confirm_id(email, uid, code, fresh_data, ses, password, ua_str)
                 live += 1
                 break
             else:
