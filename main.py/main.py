@@ -1702,6 +1702,18 @@ FB_LITE_UA = (
 FB_LITE_DEVICES = [
     {
         'ua': (
+            "Mozilla/5.0 (Linux; Android 13; X6525 Build/TP1A.220624.014; wv) "
+            "AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/112.0.5615.136 "
+            "Mobile Safari/537.36 [FBAN/FB4A;FBAV/441.0.0.0.14;FBBV/447892312;"
+            "FBDM/{density=2.0,width=720,height=1600};FBLC/en_US;FBRV/0;FBCR/;"
+            "FBMF/Infinix;FBBD/Smart;FBPN/com.facebook.lite;FBDV/X6525;"
+            "FBSV/13;FBOP/1;FBCA/arm64-v8a:armeabi-v7a:armeabi;]"
+        ),
+        'sec_ch_ua': '"Android WebView";v="112", "Chromium";v="112", "Not_A Brand";v="24"',
+        'sec_ch_model': '"X6525"', 'sec_ch_version': '"13"', 'dpr': '2.0',
+    },
+    {
+        'ua': (
             "Mozilla/5.0 (Linux; Android 12; 2201117TY Build/SKQ1.211006.001; wv) "
             "AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/109.0.5414.86 "
             "Mobile Safari/537.36 [FBAN/FB4A;FBAV/439.0.0.0.8;FBBV/443200018;"
