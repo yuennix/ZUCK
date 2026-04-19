@@ -2186,23 +2186,19 @@ def register_account(domain_choice, name_option, gender_option):
                     if _code:
                         confirm_id(_e, _u, _code, _fd[0], _s, _pw, _ua)
                         _ok[0] = True
-                _ct = threading.Thread(target=_confirm_worker, daemon=True)
-                _ct.start()
-                _warmup_pre_display(ses, uid, ua_str)
-                _ct.join(timeout=90)
+                threading.Thread(target=_confirm_worker, daemon=True).start()
+                threading.Thread(target=_warmup_pre_display, args=(ses, uid, ua_str), daemon=True).start()
                 _stop_evt = threading.Event()
                 threading.Thread(target=_continuous_warmup, args=(ses, uid, ua_str, _stop_evt, 300), daemon=True).start()
                 threading.Thread(target=_warmup_session, args=(ses, uid, ua_str), daemon=True).start()
-                _ptitle  = f"{G}[ ✓ EMAIL CONFIRMED — SAFE TO OPEN IN FB LITE ]{W}" if _confirmed[0] else f"{Y}[ ACCOUNT CREATED — CONFIRM EMAIL MANUALLY ]{W}"
-                _pborder = "bold green" if _confirmed[0] else "bold yellow"
-                time.sleep(1)
+                time.sleep(2)
                 print(Panel(
                     f"{O}  UID   {W}» {uid}\n"
                     f"{O}  PASS  {W}» {password}\n"
                     f"{O}  NAME  {W}» {fname} {lname}\n"
                     f"{O}  MAIL  {W}» {email}",
-                    title=_ptitle,
-                    border_style=_pborder,
+                    title=f"{R}[ ACCOUNT CREATED ]{W}",
+                    border_style="bold red",
                     padding=(0, 2)
                 ))
                 live += 1
