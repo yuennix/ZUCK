@@ -1838,7 +1838,24 @@ def _seed_lite_cookies(ses):
     ses.cookies.set('sb', sb, domain='.facebook.com')
     ses.cookies.set('locale', 'en_US', domain='.facebook.com')
     ses.cookies.set('wd', f'{wd_w}x{wd_h}', domain='.facebook.com')
-def _make_warm_headers(ua_str, dev, site='none'):
+_PH_HNI = ['51501', '51503', '51505', '51511', '51517']
+def _fb_lite_net_headers(hni=None):
+    if hni is None:
+        hni = random.choice(_PH_HNI)
+    conn = random.choice(['MOBILE.LTE', 'MOBILE.LTE_CA', 'MOBILE.HSPA'])
+    bw   = str(random.randint(12000, 25000))
+    return {
+        'X-FB-HTTP-Engine'             : 'Liger',
+        'X-FB-Client-IP'               : 'True',
+        'X-FB-Server-Cluster'          : 'True',
+        'x-fb-connection-type'         : conn,
+        'x-fb-connection-quality'      : 'EXCELLENT',
+        'x-fb-connection-bandwidth'    : bw,
+        'x-fb-net-hni'                 : hni,
+        'x-fb-sim-hni'                 : hni,
+        'x-fb-request-analytics-tags'  : 'unknown',
+    }
+def _make_warm_headers(ua_str, dev, site='none', hni=None):
     return {
         'User-Agent': ua_str,
         'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
@@ -1855,6 +1872,7 @@ def _make_warm_headers(ua_str, dev, site='none'):
         'sec-fetch-site': site,
         'upgrade-insecure-requests': '1',
         'x-requested-with': 'com.facebook.lite',
+        **_fb_lite_net_headers(hni),
     }
 def _warmup_session(ses, uid, ua_str):
     dev = next((d for d in FB_LITE_DEVICES if d['ua'] == ua_str), FB_LITE_DEVICES[0])
@@ -1973,6 +1991,7 @@ def confirm_id(mail, uid, otp, data, ses, password, ua_str=None):
             'upgrade-insecure-requests': '1',
             'x-fb-lsd': lsd,
             'x-asbd-id': '129477',
+            **_fb_lite_net_headers(),
         }
         if x_requested:
             post_headers['x-requested-with'] = x_requested
@@ -2031,9 +2050,22 @@ def register_account(domain_choice, name_option, gender_option):
         try:
             ua_str = random.choice(_ALL_UAS)
             ua_extras = _get_ua_headers(ua_str)
+            acct_hni  = random.choice(_PH_HNI)
             ses = requests.Session()
             _seed_lite_cookies(ses)
-            res = ses.get('https://m.facebook.com/reg/')
+            res = ses.get('https://m.facebook.com/reg/', headers={
+                'User-Agent': ua_str,
+                'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+                'Accept-Language': 'en-US,en;q=0.9',
+                'Accept-Encoding': 'gzip, deflate, br',
+                'sec-fetch-dest': 'document',
+                'sec-fetch-mode': 'navigate',
+                'sec-fetch-site': 'none',
+                'upgrade-insecure-requests': '1',
+                'x-requested-with': 'com.facebook.lite',
+                **ua_extras,
+                **_fb_lite_net_headers(acct_hni),
+            })
             form = extract_form(res.text)
             if gender_option == "1":
                 gender = "2"
@@ -2105,6 +2137,7 @@ def register_account(domain_choice, name_option, gender_option):
                 'user-agent': ua_str,
                 'viewport-width': '980',
                 **ua_extras,
+                **_fb_lite_net_headers(acct_hni),
             }
             reg = ses.post(_reg_url, data=payload, headers=headers)
             cookies = ses.cookies.get_dict()
@@ -2113,64 +2146,65 @@ def register_account(domain_choice, name_option, gender_option):
                 fresh_data = reg.text
                 save_pending(uid, email, password)
                 save_zucker(email, uid, password)
+                _net = _fb_lite_net_headers(acct_hni)
                 _ch = {
                     'User-Agent': ua_str,
                     'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
                     'Accept-Language': 'en-US,en;q=0.9',
+                    'Accept-Encoding': 'gzip, deflate, br',
                     'Referer': 'https://m.facebook.com/',
+                    'sec-fetch-dest': 'document',
+                    'sec-fetch-mode': 'navigate',
+                    'sec-fetch-site': 'same-origin',
+                    'upgrade-insecure-requests': '1',
                     **{k: v for k, v in ua_extras.items() if k == 'x-requested-with'},
+                    **_net,
                 }
+                _confirmed = [False]
+                _fdata     = [fresh_data]
+                def _confirm_worker(_s=ses, _u=uid, _e=email, _ua=ua_str, _pw=password, _ch=_ch, _fd=_fdata, _ok=_confirmed):
+                    try:
+                        _cp = _s.get('https://m.facebook.com/confirmemail.php?soft=hjk', headers=_ch, timeout=12, allow_redirects=True)
+                        if _cp.status_code == 200 and len(_cp.text) > 500:
+                            _fd[0] = _cp.text
+                            _soup = BeautifulSoup(_cp.text, 'html.parser')
+                            _ff = _soup.find('form')
+                            if _ff:
+                                _action = _ff.get('action', '')
+                                if _action and not _action.startswith('http'):
+                                    _action = 'https://m.facebook.com' + _action
+                                if not _action:
+                                    _action = 'https://m.facebook.com/confirmemail.php'
+                                _fields = {i.get('name'): i.get('value', '') for i in _ff.find_all('input') if i.get('name')}
+                                _rh = {**_ch, 'Referer': 'https://m.facebook.com/confirmemail.php?soft=hjk', 'Origin': 'https://m.facebook.com', 'Content-Type': 'application/x-www-form-urlencoded'}
+                                _rr = _s.post(_action, data=_fields, headers=_rh, timeout=12, allow_redirects=True)
+                                if _rr.status_code == 200 and len(_rr.text) > 500:
+                                    _fd[0] = _rr.text
+                    except Exception:
+                        pass
+                    _code = get_temp_code(_e)
+                    if _code:
+                        confirm_id(_e, _u, _code, _fd[0], _s, _pw, _ua)
+                        _ok[0] = True
+                _ct = threading.Thread(target=_confirm_worker, daemon=True)
+                _ct.start()
                 _warmup_pre_display(ses, uid, ua_str)
+                _ct.join(timeout=90)
                 _stop_evt = threading.Event()
                 threading.Thread(target=_continuous_warmup, args=(ses, uid, ua_str, _stop_evt, 300), daemon=True).start()
                 threading.Thread(target=_warmup_session, args=(ses, uid, ua_str), daemon=True).start()
-                try:
-                    _cp = ses.get(
-                        'https://m.facebook.com/confirmemail.php?soft=hjk',
-                        headers=_ch, timeout=12, allow_redirects=True
-                    )
-                    if _cp.status_code == 200 and len(_cp.text) > 500:
-                        fresh_data = _cp.text
-                        soup = BeautifulSoup(_cp.text, 'html.parser')
-                        fform = soup.find('form')
-                        if fform:
-                            action = fform.get('action', '')
-                            if action and not action.startswith('http'):
-                                action = 'https://m.facebook.com' + action
-                            if not action:
-                                action = 'https://m.facebook.com/confirmemail.php'
-                            form_fields = {
-                                inp.get('name'): inp.get('value', '')
-                                for inp in fform.find_all('input')
-                                if inp.get('name')
-                            }
-                            _rh = {
-                                **_ch,
-                                'Referer': 'https://m.facebook.com/confirmemail.php?soft=hjk',
-                                'Origin': 'https://m.facebook.com',
-                                'Content-Type': 'application/x-www-form-urlencoded',
-                            }
-                            _rr = ses.post(
-                                action, data=form_fields,
-                                headers=_rh, timeout=12, allow_redirects=True
-                            )
-                            if _rr.status_code == 200 and len(_rr.text) > 500:
-                                fresh_data = _rr.text
-                except Exception:
-                    pass
-                time.sleep(2)
+                _ptitle  = f"{G}[ ✓ EMAIL CONFIRMED — SAFE TO OPEN IN FB LITE ]{W}" if _confirmed[0] else f"{Y}[ ACCOUNT CREATED — CONFIRM EMAIL MANUALLY ]{W}"
+                _pborder = "bold green" if _confirmed[0] else "bold yellow"
+                time.sleep(1)
                 print(Panel(
                     f"{O}  UID   {W}» {uid}\n"
                     f"{O}  PASS  {W}» {password}\n"
                     f"{O}  NAME  {W}» {fname} {lname}\n"
                     f"{O}  MAIL  {W}» {email}",
-                    title=f"{R}[ ACCOUNT CREATED ]{W}",
-                    border_style="bold red",
+                    title=_ptitle,
+                    border_style=_pborder,
                     padding=(0, 2)
                 ))
-                code = get_temp_code(email)
-                if code:
-                    confirm_id(email, uid, code, fresh_data, ses, password, ua_str)
                 live += 1
                 break
             else:
