@@ -1692,29 +1692,14 @@ def write_session_separator():
         with open(_ZUCKER_PATH, "a") as f:
             f.write(sep)
 FB_LITE_UA = (
-    "Mozilla/5.0 (Linux; Android 12; 2201117TY Build/SKQ1.211006.001; wv) "
-    "AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/109.0.5414.86 "
-    "Mobile Safari/537.36 [FBAN/FB4A;FBAV/439.0.0.0.8;FBBV/443200018;"
-    "FBDM/{density=2.75,width=1080,height=2280};FBLC/en_US;FBRV/0;FBCR/;"
-    "FBMF/Xiaomi;FBBD/Redmi;FBPN/com.facebook.lite;FBDV/2201117TY;"
-    "FBSV/12;FBOP/1;FBCA/armeabi-v7a:armeabi;]"
-)
-FB_BLUE_UA = (
-    "Mozilla/5.0 (Linux; Android 13; Pixel 7 Build/TQ3A.230901.001; wv) "
-    "AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/120.0.6099.144 "
-    "Mobile Safari/537.36 [FBAN/FB4A;FBAV/445.0.0.0.42;FBBV/559823211;"
-    "FBDM/{density=3.0,width=1080,height=2340};FBLC/en_US;FBRV/0;FBCR/;"
-    "FBMF/Google;FBBD/Pixel;FBPN/com.facebook.katana;FBDV/Pixel 7;"
+    "Mozilla/5.0 (Linux; Android 13; Infinix X6525 Build/TP1A.220624.014; wv) "
+    "AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/114.0.5735.196 "
+    "Mobile Safari/537.36 [FBAN/FB4A;FBAV/397.0.0.3.104;FBBV/448024396;"
+    "FBDM/{density=2.0,width=720,height=1560};FBLC/en_US;FBRV/0;FBCR/;"
+    "FBMF/Infinix;FBBD/Infinix;FBPN/com.facebook.lite;FBDV/Infinix X6525;"
     "FBSV/13;FBOP/1;FBCA/arm64-v8a:armeabi-v7a:armeabi;]"
 )
-CHROME_ANDROID_UAS = [
-    "Mozilla/5.0 (Linux; Android 13; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.6099.144 Mobile Safari/537.36",
-    "Mozilla/5.0 (Linux; Android 13; SM-S918B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/119.0.6045.193 Mobile Safari/537.36",
-    "Mozilla/5.0 (Linux; Android 12; M2101K6G) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/118.0.5993.111 Mobile Safari/537.36",
-    "Mozilla/5.0 (Linux; Android 13; CPH2417) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.6099.115 Mobile Safari/537.36",
-    "Mozilla/5.0 (Linux; Android 12; vivo 1920) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/117.0.5938.153 Mobile Safari/537.36",
-]
-_ALL_UAS = [FB_LITE_UA, FB_BLUE_UA] + CHROME_ANDROID_UAS
+_ALL_UAS = [FB_LITE_UA]
 def _extract_token(patterns, text):
     for p in patterns:
         m = re.search(p, text)
@@ -1726,14 +1711,19 @@ def save_pending(uid, email, password):
     with _save_lock:
         with open(os.path.join(_ZUYAN_DIR, "PENDING-CONFIRM.txt"), "a") as f:
             f.write(f"{uid}|{email}|{password}\n")
-def _warmup_session(ses, uid, ua_str):
+def _warmup_session(ses, uid, ua_str=None):
     warm_headers = {
-        'User-Agent': ua_str,
+        'User-Agent': FB_LITE_UA,
         'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
         'Accept-Language': 'en-US,en;q=0.9',
         'Accept-Encoding': 'gzip, deflate, br',
         'Cache-Control': 'max-age=0',
+        'x-requested-with': 'com.facebook.lite',
+        'sec-ch-ua': '"Android WebView";v="114", "Chromium";v="114", "Not_A Brand";v="24"',
         'sec-ch-ua-mobile': '?1',
+        'sec-ch-ua-model': '"Infinix X6525"',
+        'sec-ch-ua-platform': '"Android"',
+        'sec-ch-ua-platform-version': '"13"',
         'sec-fetch-dest': 'document',
         'sec-fetch-mode': 'navigate',
         'sec-fetch-site': 'none',
@@ -1752,23 +1742,6 @@ def _warmup_session(ses, uid, ua_str):
 def confirm_id(mail, uid, otp, data, ses, password, ua_str=None):
     if ua_str is None:
         ua_str = FB_LITE_UA
-    is_chrome = 'katana' not in ua_str and 'lite' not in ua_str
-    is_blue = 'katana' in ua_str
-    if is_chrome:
-        x_requested = ''
-        sec_ch_ua = '"Chromium";v="120", "Google Chrome";v="120", "Not-A.Brand";v="24"'
-        sec_ch_model = '"Pixel 7"'
-        sec_ch_platform_version = '"13"'
-    elif is_blue:
-        x_requested = 'com.facebook.katana'
-        sec_ch_ua = '"Android WebView";v="120", "Chromium";v="120", "Not_A Brand";v="24"'
-        sec_ch_model = '"Pixel 7"'
-        sec_ch_platform_version = '"13"'
-    else:
-        x_requested = 'com.facebook.lite'
-        sec_ch_ua = '"Android WebView";v="109", "Chromium";v="109", "Not_A Brand";v="24"'
-        sec_ch_model = '"2201117TY"'
-        sec_ch_platform_version = '"12"'
     try:
         src = str(data)
         fb_dtsg = _extract_token([
@@ -1810,7 +1783,7 @@ def confirm_id(mail, uid, otp, data, ses, password, ua_str=None):
             'action': 'confirm',
         }
         post_headers = {
-            'User-Agent': ua_str,
+            'User-Agent': FB_LITE_UA,
             'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.7',
             'Accept-Encoding': 'gzip, deflate, br',
             'Accept-Language': 'en-GB,en-US;q=0.9,en;q=0.8',
@@ -1819,21 +1792,20 @@ def confirm_id(mail, uid, otp, data, ses, password, ua_str=None):
             'Origin': 'https://m.facebook.com',
             'Referer': 'https://m.facebook.com/confirmemail.php?soft=hjk',
             'sec-ch-prefers-color-scheme': 'light',
-            'sec-ch-ua': sec_ch_ua,
+            'sec-ch-ua': '"Android WebView";v="114", "Chromium";v="114", "Not_A Brand";v="24"',
             'sec-ch-ua-mobile': '?1',
-            'sec-ch-ua-model': sec_ch_model,
+            'sec-ch-ua-model': '"Infinix X6525"',
             'sec-ch-ua-platform': '"Android"',
-            'sec-ch-ua-platform-version': sec_ch_platform_version,
+            'sec-ch-ua-platform-version': '"13"',
             'sec-fetch-dest': 'document',
             'sec-fetch-mode': 'navigate',
             'sec-fetch-site': 'same-origin',
             'sec-fetch-user': '?1',
             'upgrade-insecure-requests': '1',
+            'x-requested-with': 'com.facebook.lite',
             'x-fb-lsd': lsd,
             'x-asbd-id': '129477',
         }
-        if x_requested:
-            post_headers['x-requested-with'] = x_requested
         response = ses.post(url, params=params, data=payload, headers=post_headers, allow_redirects=True)
         resp_url = str(response.url)
         if "checkpoint" not in resp_url:
@@ -1866,33 +1838,16 @@ def confirm_id(mail, uid, otp, data, ses, password, ua_str=None):
                 pass
     except Exception:
         pass
-def _get_ua_headers(ua_str):
-    is_lite = 'com.facebook.lite' in ua_str
-    is_blue = 'com.facebook.katana' in ua_str
-    is_chrome = not is_lite and not is_blue
-    if is_lite:
-        return {
-            'sec-ch-ua': '"Android WebView";v="109", "Chromium";v="109", "Not_A Brand";v="24"',
-            'sec-ch-ua-model': '"2201117TY"',
-            'sec-ch-ua-platform-version': '"12"',
-            'x-requested-with': 'com.facebook.lite',
-            'dpr': '2.75',
-        }
-    elif is_blue:
-        return {
-            'sec-ch-ua': '"Android WebView";v="120", "Chromium";v="120", "Not_A Brand";v="24"',
-            'sec-ch-ua-model': '"Pixel 7"',
-            'sec-ch-ua-platform-version': '"13"',
-            'x-requested-with': 'com.facebook.katana',
-            'dpr': '3.0',
-        }
-    else:
-        return {
-            'sec-ch-ua': '"Chromium";v="120", "Google Chrome";v="120", "Not-A.Brand";v="24"',
-            'sec-ch-ua-model': '"Pixel 7"',
-            'sec-ch-ua-platform-version': '"13"',
-            'dpr': '3.0',
-        }
+def _get_ua_headers(ua_str=None):
+    return {
+        'sec-ch-ua': '"Android WebView";v="114", "Chromium";v="114", "Not_A Brand";v="24"',
+        'sec-ch-ua-model': '"Infinix X6525"',
+        'sec-ch-ua-platform': '"Android"',
+        'sec-ch-ua-platform-version': '"13"',
+        'sec-ch-ua-mobile': '?1',
+        'x-requested-with': 'com.facebook.lite',
+        'dpr': '2.0',
+    }
 def register_account(domain_choice, name_option, gender_option):
     global live, cp
     while True:
@@ -1969,8 +1924,8 @@ def register_account(domain_choice, name_option, gender_option):
                 'sec-fetch-site': 'same-origin',
                 'sec-fetch-user': '?1',
                 'upgrade-insecure-requests': '1',
-                'user-agent': ua_str,
-                'viewport-width': '980',
+                'user-agent': FB_LITE_UA,
+                'viewport-width': '720',
                 **ua_extras,
             }
             reg = ses.post(_reg_url, data=payload, headers=headers)
@@ -1981,11 +1936,16 @@ def register_account(domain_choice, name_option, gender_option):
                 save_pending(uid, email, password)
                 save_zucker(email, uid, password)
                 _ch = {
-                    'User-Agent': ua_str,
+                    'User-Agent': FB_LITE_UA,
                     'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
                     'Accept-Language': 'en-US,en;q=0.9',
                     'Referer': 'https://m.facebook.com/',
-                    **{k: v for k, v in ua_extras.items() if k == 'x-requested-with'},
+                    'x-requested-with': 'com.facebook.lite',
+                    'sec-ch-ua': '"Android WebView";v="114", "Chromium";v="114", "Not_A Brand";v="24"',
+                    'sec-ch-ua-mobile': '?1',
+                    'sec-ch-ua-model': '"Infinix X6525"',
+                    'sec-ch-ua-platform': '"Android"',
+                    'sec-ch-ua-platform-version': '"13"',
                 }
                 threading.Thread(target=_warmup_session, args=(ses, uid, ua_str), daemon=True).start()
                 try:
