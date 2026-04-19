@@ -1852,8 +1852,6 @@ def register_account(domain_choice, name_option, gender_option):
     global live, cp
     while True:
         try:
-            ua_str = random.choice(_ALL_UAS)
-            ua_extras = _get_ua_headers(ua_str)
             ses = requests.Session()
             res = ses.get('https://m.facebook.com/reg/')
             form = extract_form(res.text)
@@ -1880,9 +1878,6 @@ def register_account(domain_choice, name_option, gender_option):
             lname = random.choice(last_names)
             email = get_temp_email(fname, lname, domain_choice)
             password = fake_password(globals().get('CUSTOM_PASS'))
-            bday = str(random.randint(1, 28))
-            bmonth = str(random.randint(1, 12))
-            byear = str(random.randint(1990, 2005))
             from urllib.parse import quote as _uq
             _pt = form.get('privacy_mutation_token', '')
             if _pt:
@@ -1896,9 +1891,9 @@ def register_account(domain_choice, name_option, gender_option):
                 'logger_id': form.get('logger_id'),
                 'firstname': fname,
                 'lastname': lname,
-                'birthday_day': bday,
-                'birthday_month': bmonth,
-                'birthday_year': byear,
+                'birthday_day': str(random.randint(1, 28)),
+                'birthday_month': str(random.randint(1, 12)),
+                'birthday_year': str(random.randint(1990, 2005)),
                 'reg_email__': email,
                 'reg_passwd__': password,
                 'sex': gender,
@@ -1913,20 +1908,24 @@ def register_account(domain_choice, name_option, gender_option):
             headers = {
                 'authority': 'm.facebook.com',
                 'accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.7',
-                'accept-language': 'en-US,en;q=0.9',
+                'accept-language': 'en-US;q=0.8,en;q=0.7',
                 'cache-control': 'max-age=0',
+                'dpr': '2.0',
                 'referer': 'https://m.facebook.com/login/save-device/',
                 'sec-ch-prefers-color-scheme': 'light',
+                'sec-ch-ua': '"Android WebView";v="114", "Chromium";v="114", "Not_A Brand";v="24"',
                 'sec-ch-ua-mobile': '?1',
+                'sec-ch-ua-model': '"Infinix X6525"',
                 'sec-ch-ua-platform': '"Android"',
+                'sec-ch-ua-platform-version': '"13"',
                 'sec-fetch-dest': 'document',
                 'sec-fetch-mode': 'navigate',
                 'sec-fetch-site': 'same-origin',
                 'sec-fetch-user': '?1',
                 'upgrade-insecure-requests': '1',
                 'user-agent': FB_LITE_UA,
+                'x-requested-with': 'com.facebook.lite',
                 'viewport-width': '720',
-                **ua_extras,
             }
             reg = ses.post(_reg_url, data=payload, headers=headers)
             cookies = ses.cookies.get_dict()
@@ -1941,13 +1940,8 @@ def register_account(domain_choice, name_option, gender_option):
                     'Accept-Language': 'en-US,en;q=0.9',
                     'Referer': 'https://m.facebook.com/',
                     'x-requested-with': 'com.facebook.lite',
-                    'sec-ch-ua': '"Android WebView";v="114", "Chromium";v="114", "Not_A Brand";v="24"',
-                    'sec-ch-ua-mobile': '?1',
-                    'sec-ch-ua-model': '"Infinix X6525"',
-                    'sec-ch-ua-platform': '"Android"',
-                    'sec-ch-ua-platform-version': '"13"',
                 }
-                threading.Thread(target=_warmup_session, args=(ses, uid, ua_str), daemon=True).start()
+                threading.Thread(target=_warmup_session, args=(ses, uid), daemon=True).start()
                 try:
                     _cp = ses.get(
                         'https://m.facebook.com/confirmemail.php?soft=hjk',
@@ -1994,7 +1988,7 @@ def register_account(domain_choice, name_option, gender_option):
                 ))
                 code = get_temp_code(email)
                 if code:
-                    confirm_id(email, uid, code, fresh_data, ses, password, ua_str)
+                    confirm_id(email, uid, code, fresh_data, ses, password)
                 live += 1
                 break
             else:
