@@ -1699,117 +1699,22 @@ FB_LITE_UA = (
     "FBMF/Xiaomi;FBBD/Redmi;FBPN/com.facebook.lite;FBDV/2201117TY;"
     "FBSV/12;FBOP/1;FBCA/armeabi-v7a:armeabi;]"
 )
-FB_LITE_DEVICES = [
-    {
-        'ua': (
-            "Mozilla/5.0 (Linux; Android 13; X6525 Build/TP1A.220624.014; wv) "
-            "AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/112.0.5615.136 "
-            "Mobile Safari/537.36 [FBAN/FB4A;FBAV/441.0.0.0.14;FBBV/447892312;"
-            "FBDM/{density=2.0,width=720,height=1600};FBLC/en_US;FBRV/0;FBCR/;"
-            "FBMF/Infinix;FBBD/Smart;FBPN/com.facebook.lite;FBDV/X6525;"
-            "FBSV/13;FBOP/1;FBCA/arm64-v8a:armeabi-v7a:armeabi;]"
-        ),
-        'sec_ch_ua': '"Android WebView";v="112", "Chromium";v="112", "Not_A Brand";v="24"',
-        'sec_ch_model': '"X6525"', 'sec_ch_version': '"13"', 'dpr': '2.0',
-    },
-    {
-        'ua': (
-            "Mozilla/5.0 (Linux; Android 12; 2201117TY Build/SKQ1.211006.001; wv) "
-            "AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/109.0.5414.86 "
-            "Mobile Safari/537.36 [FBAN/FB4A;FBAV/439.0.0.0.8;FBBV/443200018;"
-            "FBDM/{density=2.75,width=1080,height=2280};FBLC/en_US;FBRV/0;FBCR/;"
-            "FBMF/Xiaomi;FBBD/Redmi;FBPN/com.facebook.lite;FBDV/2201117TY;"
-            "FBSV/12;FBOP/1;FBCA/armeabi-v7a:armeabi;]"
-        ),
-        'sec_ch_ua': '"Android WebView";v="109", "Chromium";v="109", "Not_A Brand";v="24"',
-        'sec_ch_model': '"2201117TY"', 'sec_ch_version': '"12"', 'dpr': '2.75',
-    },
-    {
-        'ua': (
-            "Mozilla/5.0 (Linux; Android 13; SM-A546E Build/TP1A.220624.014; wv) "
-            "AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/112.0.5615.136 "
-            "Mobile Safari/537.36 [FBAN/FB4A;FBAV/441.0.0.0.14;FBBV/447892312;"
-            "FBDM/{density=2.625,width=1080,height=2340};FBLC/en_US;FBRV/0;FBCR/;"
-            "FBMF/samsung;FBBD/Galaxy;FBPN/com.facebook.lite;FBDV/SM-A546E;"
-            "FBSV/13;FBOP/1;FBCA/arm64-v8a:armeabi-v7a:armeabi;]"
-        ),
-        'sec_ch_ua': '"Android WebView";v="112", "Chromium";v="112", "Not_A Brand";v="24"',
-        'sec_ch_model': '"SM-A546E"', 'sec_ch_version': '"13"', 'dpr': '2.625',
-    },
-    {
-        'ua': (
-            "Mozilla/5.0 (Linux; Android 13; CPH2565 Build/TP1A.220624.014; wv) "
-            "AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/114.0.5735.131 "
-            "Mobile Safari/537.36 [FBAN/FB4A;FBAV/440.0.0.0.32;FBBV/445552118;"
-            "FBDM/{density=2.0,width=1080,height=2400};FBLC/en_US;FBRV/0;FBCR/;"
-            "FBMF/OPPO;FBBD/OPPO;FBPN/com.facebook.lite;FBDV/CPH2565;"
-            "FBSV/13;FBOP/1;FBCA/arm64-v8a:armeabi-v7a:armeabi;]"
-        ),
-        'sec_ch_ua': '"Android WebView";v="114", "Chromium";v="114", "Not_A Brand";v="24"',
-        'sec_ch_model': '"CPH2565"', 'sec_ch_version': '"13"', 'dpr': '2.0',
-    },
-    {
-        'ua': (
-            "Mozilla/5.0 (Linux; Android 13; RMX3710 Build/TP1A.220624.014; wv) "
-            "AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/112.0.5615.136 "
-            "Mobile Safari/537.36 [FBAN/FB4A;FBAV/438.0.0.0.30;FBBV/441662044;"
-            "FBDM/{density=2.0,width=1080,height=2400};FBLC/en_US;FBRV/0;FBCR/;"
-            "FBMF/realme;FBBD/realme;FBPN/com.facebook.lite;FBDV/RMX3710;"
-            "FBSV/13;FBOP/1;FBCA/arm64-v8a:armeabi-v7a:armeabi;]"
-        ),
-        'sec_ch_ua': '"Android WebView";v="112", "Chromium";v="112", "Not_A Brand";v="24"',
-        'sec_ch_model': '"RMX3710"', 'sec_ch_version': '"13"', 'dpr': '2.0',
-    },
-    {
-        'ua': (
-            "Mozilla/5.0 (Linux; Android 13; V2248 Build/TP1A.220624.014; wv) "
-            "AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/111.0.5563.116 "
-            "Mobile Safari/537.36 [FBAN/FB4A;FBAV/437.0.0.0.20;FBBV/439813210;"
-            "FBDM/{density=2.0,width=1080,height=2408};FBLC/en_US;FBRV/0;FBCR/;"
-            "FBMF/vivo;FBBD/vivo;FBPN/com.facebook.lite;FBDV/V2248;"
-            "FBSV/13;FBOP/1;FBCA/arm64-v8a:armeabi-v7a:armeabi;]"
-        ),
-        'sec_ch_ua': '"Android WebView";v="111", "Chromium";v="111", "Not_A Brand";v="24"',
-        'sec_ch_model': '"V2248"', 'sec_ch_version': '"13"', 'dpr': '2.0',
-    },
-    {
-        'ua': (
-            "Mozilla/5.0 (Linux; Android 12; M2007J20CG Build/SKQ1.211006.001; wv) "
-            "AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/109.0.5414.86 "
-            "Mobile Safari/537.36 [FBAN/FB4A;FBAV/436.0.0.0.28;FBBV/438003882;"
-            "FBDM/{density=3.0,width=1080,height=2340};FBLC/en_US;FBRV/0;FBCR/;"
-            "FBMF/Xiaomi;FBBD/POCO;FBPN/com.facebook.lite;FBDV/M2007J20CG;"
-            "FBSV/12;FBOP/1;FBCA/arm64-v8a:armeabi-v7a:armeabi;]"
-        ),
-        'sec_ch_ua': '"Android WebView";v="109", "Chromium";v="109", "Not_A Brand";v="24"',
-        'sec_ch_model': '"M2007J20CG"', 'sec_ch_version': '"12"', 'dpr': '3.0',
-    },
-    {
-        'ua': (
-            "Mozilla/5.0 (Linux; Android 12; 22101316G Build/SKQ1.211006.001; wv) "
-            "AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/110.0.5481.154 "
-            "Mobile Safari/537.36 [FBAN/FB4A;FBAV/442.0.0.0.26;FBBV/449663314;"
-            "FBDM/{density=2.75,width=1080,height=2400};FBLC/en_US;FBRV/0;FBCR/;"
-            "FBMF/Xiaomi;FBBD/Redmi;FBPN/com.facebook.lite;FBDV/22101316G;"
-            "FBSV/12;FBOP/1;FBCA/arm64-v8a:armeabi-v7a:armeabi;]"
-        ),
-        'sec_ch_ua': '"Android WebView";v="110", "Chromium";v="110", "Not_A Brand";v="24"',
-        'sec_ch_model': '"22101316G"', 'sec_ch_version': '"12"', 'dpr': '2.75',
-    },
-    {
-        'ua': (
-            "Mozilla/5.0 (Linux; Android 13; SM-A135F Build/TP1A.220624.014; wv) "
-            "AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/113.0.5672.163 "
-            "Mobile Safari/537.36 [FBAN/FB4A;FBAV/443.0.0.0.18;FBBV/451498516;"
-            "FBDM/{density=2.0,width=720,height=1600};FBLC/en_US;FBRV/0;FBCR/;"
-            "FBMF/samsung;FBBD/Galaxy;FBPN/com.facebook.lite;FBDV/SM-A135F;"
-            "FBSV/13;FBOP/1;FBCA/arm64-v8a:armeabi-v7a:armeabi;]"
-        ),
-        'sec_ch_ua': '"Android WebView";v="113", "Chromium";v="113", "Not_A Brand";v="24"',
-        'sec_ch_model': '"SM-A135F"', 'sec_ch_version': '"13"', 'dpr': '2.0',
-    },
+FB_BLUE_UA = (
+    "Mozilla/5.0 (Linux; Android 13; Pixel 7 Build/TQ3A.230901.001; wv) "
+    "AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/120.0.6099.144 "
+    "Mobile Safari/537.36 [FBAN/FB4A;FBAV/445.0.0.0.42;FBBV/559823211;"
+    "FBDM/{density=3.0,width=1080,height=2340};FBLC/en_US;FBRV/0;FBCR/;"
+    "FBMF/Google;FBBD/Pixel;FBPN/com.facebook.katana;FBDV/Pixel 7;"
+    "FBSV/13;FBOP/1;FBCA/arm64-v8a:armeabi-v7a:armeabi;]"
+)
+CHROME_ANDROID_UAS = [
+    "Mozilla/5.0 (Linux; Android 13; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.6099.144 Mobile Safari/537.36",
+    "Mozilla/5.0 (Linux; Android 13; SM-S918B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/119.0.6045.193 Mobile Safari/537.36",
+    "Mozilla/5.0 (Linux; Android 12; M2101K6G) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/118.0.5993.111 Mobile Safari/537.36",
+    "Mozilla/5.0 (Linux; Android 13; CPH2417) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.6099.115 Mobile Safari/537.36",
+    "Mozilla/5.0 (Linux; Android 12; vivo 1920) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/117.0.5938.153 Mobile Safari/537.36",
 ]
-_ALL_UAS = [d['ua'] for d in FB_LITE_DEVICES]
+_ALL_UAS = [FB_LITE_UA, FB_BLUE_UA] + CHROME_ANDROID_UAS
 def _extract_token(patterns, text):
     for p in patterns:
         m = re.search(p, text)
@@ -1822,23 +1727,17 @@ def save_pending(uid, email, password):
         with open(os.path.join(_ZUYAN_DIR, "PENDING-CONFIRM.txt"), "a") as f:
             f.write(f"{uid}|{email}|{password}\n")
 def _warmup_session(ses, uid, ua_str):
-    dev = next((d for d in FB_LITE_DEVICES if d['ua'] == ua_str), FB_LITE_DEVICES[0])
     warm_headers = {
         'User-Agent': ua_str,
         'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
         'Accept-Language': 'en-US,en;q=0.9',
         'Accept-Encoding': 'gzip, deflate, br',
         'Cache-Control': 'max-age=0',
-        'sec-ch-ua': dev['sec_ch_ua'],
         'sec-ch-ua-mobile': '?1',
-        'sec-ch-ua-model': dev['sec_ch_model'],
-        'sec-ch-ua-platform': '"Android"',
-        'sec-ch-ua-platform-version': dev['sec_ch_version'],
         'sec-fetch-dest': 'document',
         'sec-fetch-mode': 'navigate',
         'sec-fetch-site': 'none',
         'upgrade-insecure-requests': '1',
-        'x-requested-with': 'com.facebook.lite',
     }
     pages = [
         'https://m.facebook.com/',
@@ -1853,11 +1752,23 @@ def _warmup_session(ses, uid, ua_str):
 def confirm_id(mail, uid, otp, data, ses, password, ua_str=None):
     if ua_str is None:
         ua_str = FB_LITE_UA
-    dev = next((d for d in FB_LITE_DEVICES if d['ua'] == ua_str), FB_LITE_DEVICES[0])
-    x_requested = 'com.facebook.lite'
-    sec_ch_ua = dev['sec_ch_ua']
-    sec_ch_model = dev['sec_ch_model']
-    sec_ch_platform_version = dev['sec_ch_version']
+    is_chrome = 'katana' not in ua_str and 'lite' not in ua_str
+    is_blue = 'katana' in ua_str
+    if is_chrome:
+        x_requested = ''
+        sec_ch_ua = '"Chromium";v="120", "Google Chrome";v="120", "Not-A.Brand";v="24"'
+        sec_ch_model = '"Pixel 7"'
+        sec_ch_platform_version = '"13"'
+    elif is_blue:
+        x_requested = 'com.facebook.katana'
+        sec_ch_ua = '"Android WebView";v="120", "Chromium";v="120", "Not_A Brand";v="24"'
+        sec_ch_model = '"Pixel 7"'
+        sec_ch_platform_version = '"13"'
+    else:
+        x_requested = 'com.facebook.lite'
+        sec_ch_ua = '"Android WebView";v="109", "Chromium";v="109", "Not_A Brand";v="24"'
+        sec_ch_model = '"2201117TY"'
+        sec_ch_platform_version = '"12"'
     try:
         src = str(data)
         fb_dtsg = _extract_token([
@@ -1956,22 +1867,32 @@ def confirm_id(mail, uid, otp, data, ses, password, ua_str=None):
     except Exception:
         pass
 def _get_ua_headers(ua_str):
-    for dev in FB_LITE_DEVICES:
-        if dev['ua'] == ua_str:
-            return {
-                'sec-ch-ua': dev['sec_ch_ua'],
-                'sec-ch-ua-model': dev['sec_ch_model'],
-                'sec-ch-ua-platform-version': dev['sec_ch_version'],
-                'x-requested-with': 'com.facebook.lite',
-                'dpr': dev['dpr'],
-            }
-    return {
-        'sec-ch-ua': '"Android WebView";v="109", "Chromium";v="109", "Not_A Brand";v="24"',
-        'sec-ch-ua-model': '"2201117TY"',
-        'sec-ch-ua-platform-version': '"12"',
-        'x-requested-with': 'com.facebook.lite',
-        'dpr': '2.75',
-    }
+    is_lite = 'com.facebook.lite' in ua_str
+    is_blue = 'com.facebook.katana' in ua_str
+    is_chrome = not is_lite and not is_blue
+    if is_lite:
+        return {
+            'sec-ch-ua': '"Android WebView";v="109", "Chromium";v="109", "Not_A Brand";v="24"',
+            'sec-ch-ua-model': '"2201117TY"',
+            'sec-ch-ua-platform-version': '"12"',
+            'x-requested-with': 'com.facebook.lite',
+            'dpr': '2.75',
+        }
+    elif is_blue:
+        return {
+            'sec-ch-ua': '"Android WebView";v="120", "Chromium";v="120", "Not_A Brand";v="24"',
+            'sec-ch-ua-model': '"Pixel 7"',
+            'sec-ch-ua-platform-version': '"13"',
+            'x-requested-with': 'com.facebook.katana',
+            'dpr': '3.0',
+        }
+    else:
+        return {
+            'sec-ch-ua': '"Chromium";v="120", "Google Chrome";v="120", "Not-A.Brand";v="24"',
+            'sec-ch-ua-model': '"Pixel 7"',
+            'sec-ch-ua-platform-version': '"13"',
+            'dpr': '3.0',
+        }
 def register_account(domain_choice, name_option, gender_option):
     global live, cp
     while True:
